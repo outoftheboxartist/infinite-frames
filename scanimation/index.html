@@ -183,6 +183,74 @@ function fly(x,f,n,s){const ph=f/n*Math.PI*2,k=.5+.5*Math.cos(ph),sx=.16+.84*k;x
     x.fillStyle=`rgba(0,0,0,${.35*(1-k)})`;x.fill(w1);x.fill(w2);x.restore()}
   x.fillStyle='#0a0a0a';x.beginPath();x.ellipse(0,s*.03,s*.022,s*.17,0,0,7);x.fill();x.beginPath();x.arc(0,-s*.15,s*.03,0,7);x.fill();
   x.lineWidth=s*.008;x.strokeStyle='#0a0a0a';x.beginPath();x.moveTo(0,-s*.17);x.quadraticCurveTo(-s*.05,-s*.3,-s*.1,-s*.31);x.moveTo(0,-s*.17);x.quadraticCurveTo(s*.05,-s*.3,s*.1,-s*.31);x.stroke();x.restore()}
+/* ---------- Three paths art ----------
+   One ember, three paths through a G x G pose grid (c = centre).
+   Middle row: evolution (spark, cell, fish, butterfly). Middle column: the hand (open ice blue at the top, red fist at the bottom).
+   Up-right diagonal: the eye between the hand and the butterfly, ember as pupil, shut in one pose. Every other pose is background only. */
+const ICE='#9fd8ff',BLOOD='#8a1218';
+function pathOf(i,j,G){const c=(G-1)>>1;if(i===c&&j===c)return'centre';if(j===c)return'evo';if(i===c)return'hand';if(i>c&&i-c===c-j)return'eye';return'none'}
+function eyeShutK(G){const c=(G-1)>>1,k=G-2-c;return k>=1?k:G-1-c}
+function emberAt(i,j,G,W,H){const c=(G-1)>>1,p=pathOf(i,j,G);
+  if(p==='evo')return[W*(.12+.72*i/(G-1)),i===G-1?H*.55:H*.8];
+  if(p==='hand'){const t=Math.abs(j-c)/c;return[W/2,j<c?H*(.8-.25*t):H*(.8-.08*t)]}
+  if(p==='eye'){const t=(i-c)/c;return[W*(.5+.16*t),H*(.8-.28*t)]}
+  return[W/2,H*.8]}
+function ember(x,cx,cy,r,heat=1){x.save();x.lineWidth=r*.18;
+  x.strokeStyle=`rgba(255,170,60,${.45*heat})`;x.beginPath();x.arc(cx,cy,r*1.9,0,7);x.stroke();
+  x.strokeStyle=`rgba(255,150,50,${.2*heat})`;x.beginPath();x.arc(cx,cy,r*2.9,0,7);x.stroke();
+  const g=x.createRadialGradient(cx,cy,0,cx,cy,r);
+  if(heat>=1){g.addColorStop(0,'#ffc24a');g.addColorStop(.55,'#ffa52e');g.addColorStop(1,'#d2600e')}else{g.addColorStop(0,'#8a3a14');g.addColorStop(1,'#3a1208')}
+  x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.restore()}
+/* side view hand: palm up, fingers to the right. g = 0 open .. 1 fist. Ember sits on the palm at (ex,ey). */
+function hand(x,ex,ey,u,g,fill,edge,alpha){x.save();x.globalAlpha=alpha;x.fillStyle=fill;x.strokeStyle=edge;x.lineJoin=x.lineCap='round';
+  const top=ey+.45*u,pt=.65*u;
+  const palm=new Path2D();palm.moveTo(ex-1.6*u,top);palm.lineTo(ex+.7*u,top);palm.quadraticCurveTo(ex+.95*u,top+pt/2,ex+.7*u,top+pt);palm.lineTo(ex-1.2*u,top+pt);
+  palm.quadraticCurveTo(ex-2.1*u,top+pt*1.6,ex-2.6*u,top+3*u);palm.lineTo(ex-3.6*u,top+3*u);palm.quadraticCurveTo(ex-2.6*u,top+pt*.6,ex-1.6*u,top);palm.closePath();
+  x.lineWidth=u*.08;x.fill(palm);x.stroke(palm);
+  const seg=(px,py,a,len,w)=>{const qx=px+Math.cos(a)*len,qy=py-Math.sin(a)*len;x.lineWidth=w+u*.16;x.strokeStyle=edge;x.beginPath();x.moveTo(px,py);x.lineTo(qx,qy);x.stroke();
+    x.lineWidth=w;x.strokeStyle=fill;x.stroke();return[qx,qy]};
+  let p=[ex+.7*u,top+pt/2],a=-.17;const bend=g*1.66;for(const[len,w]of[[.8,.5],[.6,.42],[.45,.36]]){a+=bend;p=seg(p[0],p[1],a,len*u,w*u)}
+  seg(ex-1.2*u,top+.1*u,(1.05-.7*g),.9*u,.42*u);
+  if(g>.5){x.globalAlpha=alpha*(g-.5)*1.6;x.strokeStyle='rgba(255,90,40,.9)';x.lineWidth=u*.05;x.beginPath();x.moveTo(ex-.5*u,top-.02*u);x.lineTo(ex+.6*u,top-.02*u);x.moveTo(ex+.3*u,ey-.25*u);x.lineTo(ex+.55*u,ey+.25*u);x.stroke()}
+  x.restore()}
+function cell(x,cx,cy,u){x.save();x.fillStyle='rgba(255,160,60,.10)';x.strokeStyle='#e09a48';x.lineWidth=u*.06;x.beginPath();x.arc(cx,cy,u,0,7);x.fill();x.stroke();
+  x.globalAlpha=.45;x.lineWidth=u*.03;x.beginPath();for(let a=0;a<=64;a++){const t=a/64*Math.PI*2,r=u*(.78+.05*Math.sin(t*5));a?x.lineTo(cx+r*Math.cos(t),cy+r*Math.sin(t)):x.moveTo(cx+r,cy)}x.stroke();
+  x.globalAlpha=.6;x.fillStyle='#e09a48';for(const[dx,dy,r]of[[.45,-.3,.07],[-.5,.2,.06],[.2,.5,.05],[-.3,-.5,.05],[.55,.25,.04]]){x.beginPath();x.arc(cx+dx*u,cy+dy*u,r*u,0,7);x.fill()}x.restore()}
+function fish(x,cx,cy,u){x.save();x.translate(cx,cy);x.rotate(-.5);x.translate(-.2*u,-.05*u);
+  const b=new Path2D();b.moveTo(1.4*u,0);b.bezierCurveTo(u,-.75*u,-.6*u,-.6*u,-1.1*u,0);b.bezierCurveTo(-.6*u,.6*u,u,.75*u,1.4*u,0);
+  const t=new Path2D();t.moveTo(-1*u,0);t.lineTo(-1.7*u,-.55*u);t.quadraticCurveTo(-1.45*u,0,-1.7*u,.55*u);t.closePath();
+  const gr=x.createLinearGradient(0,-.6*u,0,.6*u);gr.addColorStop(0,'#e0802a');gr.addColorStop(1,'#6a2c0c');x.fillStyle=gr;x.strokeStyle='#2a1206';x.lineWidth=u*.05;x.lineJoin='round';
+  x.fill(t);x.stroke(t);x.fill(b);x.stroke(b);
+  x.beginPath();x.moveTo(.1*u,.25*u);x.lineTo(-.25*u,.75*u);x.lineTo(.4*u,.4*u);x.closePath();x.fill();x.stroke();
+  x.fillStyle='#120804';x.beginPath();x.arc(.95*u,-.15*u,.09*u,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(.97*u,-.18*u,.03*u,0,7);x.fill();
+  x.strokeStyle='rgba(255,200,140,.5)';x.lineWidth=u*.03;for(const[bx,by,r]of[[1.7,-.5,.08],[1.95,-.85,.06],[2.1,-1.25,.05]]){x.beginPath();x.arc(bx*u,by*u,r*u,0,7);x.stroke()}x.restore()}
+function eye(x,ex,ey,W,H,t,shut){const a=H*(.17+.1*t),h=shut?0:a*.42*(t<.5?.6:1),L=ex-a,R=ex+a;x.save();x.lineJoin=x.lineCap='round';
+  const up=y=>{x.moveTo(L,ey);x.quadraticCurveTo(ex,ey-2*h,R,ey)},lo=()=>{x.moveTo(L,ey);x.quadraticCurveTo(ex,ey+2*h,R,ey)};
+  // the hand above: a band riding the upper lid, fingers reaching up and right
+  x.globalAlpha=.55+.45*t;x.fillStyle=ICE;x.strokeStyle='#33566a';x.lineWidth=a*.02;
+  const hb=new Path2D();hb.moveTo(L,ey);hb.quadraticCurveTo(ex,ey-2*h,R,ey);hb.quadraticCurveTo(R-a*.1,ey-a*.4,R-a*.35,ey-h-a*.45);hb.quadraticCurveTo(ex-a*.2,ey-2*h-a*.25,L-a*.15,ey-a*.3);hb.closePath();x.fill(hb);x.stroke(hb);
+  for(const[f,len]of[[.2,.42],[.42,.5],[.62,.46],[.8,.36]]){const px=L+(R-L)*f,py=ey-h*1.6*Math.sin(f*Math.PI)-a*.3;x.lineWidth=a*.13;x.strokeStyle='#33566a';x.beginPath();x.moveTo(px,py);x.lineTo(px+a*len*.45,py-a*len);x.stroke();x.lineWidth=a*.1;x.strokeStyle=ICE;x.stroke()}
+  // the butterfly below: one great wing under the lower lid, body at the outer corner
+  x.globalAlpha=1;const wg=x.createLinearGradient(0,ey,0,ey+a*.9);wg.addColorStop(0,'#ffb629');wg.addColorStop(1,'#c22a00');x.fillStyle=wg;x.strokeStyle='#0a0a0a';x.lineWidth=a*.025;
+  const wb=new Path2D();wb.moveTo(L,ey);wb.quadraticCurveTo(ex,ey+2*h,R,ey);wb.bezierCurveTo(R+a*.25,ey+a*.5,ex+a*.2,ey+a*.95,ex-a*.3,ey+a*.75);wb.quadraticCurveTo(L-a*.1,ey+a*.4,L,ey);wb.closePath();x.fill(wb);x.stroke(wb);
+  x.fillStyle='#fff';for(const[dx,dy]of[[-.2,.6],[.25,.68],[.6,.45]]){x.beginPath();x.arc(ex+dx*a,ey+dy*a,a*.025,0,7);x.fill()}
+  x.fillStyle='#0a0a0a';x.beginPath();x.ellipse(R+a*.08,ey+a*.18,a*.035,a*.22,-.5,0,7);x.fill();
+  if(shut){x.strokeStyle='#0a0a0a';x.lineWidth=a*.04;x.beginPath();x.moveTo(L,ey);x.lineTo(R,ey);x.stroke();x.lineWidth=a*.02;x.beginPath();for(let f=.2;f<.85;f+=.13){const px=L+(R-L)*f;x.moveTo(px,ey);x.lineTo(px-a*.03,ey+a*.12)}x.stroke();
+    x.strokeStyle='rgba(255,150,50,.35)';x.lineWidth=a*.012;x.beginPath();x.moveTo(ex-a*.25,ey);x.lineTo(ex+a*.25,ey);x.stroke();x.restore();return}
+  // the iris lives only in the almond between them: the one place the two palettes overlap
+  x.beginPath();up();x.quadraticCurveTo(ex,ey+2*h,L,ey);x.closePath();x.clip();const ir=Math.min(h*.95,a*.38),ig=x.createRadialGradient(ex,ey,ir*.2,ex,ey,ir);ig.addColorStop(0,'#5a2a08');ig.addColorStop(.8,'#7a4214');ig.addColorStop(1,'#3a1a06');
+  x.fillStyle=ig;x.beginPath();x.arc(ex,ey,ir,0,7);x.fill();x.strokeStyle='rgba(159,216,255,.6)';x.lineWidth=ir*.12;x.beginPath();x.arc(ex,ey,ir*.88,0,7);x.stroke();x.restore()}
+function drawPose(x,i,j,G,W,H,win){win=win||{x:0,y:0,w:W,h:H};x.save();x.setTransform(1,0,0,1,0,0);x.fillStyle=S.bg;x.fillRect(0,0,W,H);
+  const p=pathOf(i,j,G);if(p==='none'){x.restore();return}
+  const c=(G-1)>>1,ww=win.w,wh=win.h;x.translate(win.x,win.y);const[ex,ey]=emberAt(i,j,G,ww,wh),m=Math.min(ww,wh),u=m*.14,r=m*.035;
+  if(p==='centre')ember(x,ex,ey,r);
+  else if(p==='evo'){if(i<c){const heat=i===0?0:1;x.fillStyle='rgba(255,160,60,.25)';for(let k=1;k<=3;k++){x.globalAlpha=(1-k/4)*(heat?1:.4);x.beginPath();x.arc(ex+k*r*1.6,ey,r*(.5-k*.1),0,7);x.fill()}x.globalAlpha=1;ember(x,ex,ey,r*(1-.4*(c-i)/c),heat)}
+    else{const q=(i-c)/c,st=Math.max(1,Math.min(3,Math.round(q*3)));if(st===1)cell(x,ex,ey,u);else if(st===2)fish(x,ex,ey,u);else{const sz=m*.6;x.save();x.translate(ex,ey-.042*sz);fly(x,1,8,sz);x.restore();
+      x.strokeStyle='rgba(255,170,60,.25)';x.lineWidth=u*.04;x.setLineDash([u*.12,u*.12]);x.beginPath();x.moveTo(ex-u*2.4,wh*.86);x.quadraticCurveTo(ex-u*1.4,wh*.84,ex-u*.6,ey+u*1.2);x.stroke();x.setLineDash([])}
+      ember(x,ex,ey,r)}}
+  else if(p==='hand'){const t=Math.abs(j-c)/c,al=.35+.65*t;if(j<c){ember(x,ex,ey,r);hand(x,ex,ey,u*1.3,.15,ICE,'#33566a',al)}else{ember(x,ex,ey,r);hand(x,ex,ey,u*1.3,.15+.85*t,BLOOD,'#2a0306',al)}}
+  else{const k=i-c,shut=k===eyeShutK(G);eye(x,ex,ey,ww,wh,k/c,shut);if(!shut)ember(x,ex,ey,r)}
+  x.restore()}
 function cover(x,img,W,H){const r=Math.max(W/img.width,H/img.height),w=img.width*r,h=img.height*r;x.drawImage(img,(W-w)/2,(H-h)/2,w,h)}
 function nFrames(){return S.art==='paths'?S.G*S.G:S.art==='own'&&S.frames.length>=2?S.frames.length:S.N}
 const grid=()=>S.art==='paths';
@@ -190,7 +258,7 @@ const grid=()=>S.art==='paths';
 /* where butterflies sit, in window coordinates (0..1), with their size as a share of the window's short side */
 function spots(){if(S.mode!=='multi')return[[.5,.5,1]];if(S.layout==='quad')return[[.25,.25,.48],[.75,.25,.48],[.25,.75,.48],[.75,.75,.48]];
   if(S.layout==='diag')return[[.3,.3,.55],[.7,.7,.55]];return[[.5,.5,.62],[.13,.1,.22],[.87,.1,.22],[.13,.9,.22],[.87,.9,.22]]}
-function drawFrame(x,f,n,W,H,win){win=win||{x:0,y:0,w:W,h:H};x.save();x.setTransform(1,0,0,1,0,0);
+function drawFrame(x,f,n,W,H,win){if(S.art==='paths'){drawPose(x,f%S.G,Math.floor(f/S.G),S.G,W,H,win);return}win=win||{x:0,y:0,w:W,h:H};x.save();x.setTransform(1,0,0,1,0,0);
   if(S.art==='own'&&S.frames.length>=2){x.fillStyle='#000';x.fillRect(0,0,W,H);cover(x,S.frames[f%S.frames.length],W,H);x.restore();return}
   if(S.backdrop)cover(x,S.backdrop,W,H);
   else{const g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.05,W/2,H/2,Math.max(W,H)*.62);g.addColorStop(0,S.c0);g.addColorStop(1,S.c1);x.fillStyle=g;x.fillRect(0,0,W,H)}
@@ -319,7 +387,7 @@ function setArt(a){if(a==='paths'&&S.art!=='paths')Object.assign(S,{winW:16,winH
 let t0=performance.now();function loop(t){if(S.rock){const loopDeg=Math.atan(pitch()/S.gap)*180/Math.PI,amp=Math.min(24,Math.max(loopDeg*1.2,6));const w=(t-t0)/1000;S.ang=amp*Math.sin(w*.9);S.angY=S.mode==='one'&&S.angle%180===0?0:amp*Math.sin(w*.63+1.1);$('#ang').value=S.ang;$('#angY').value=S.angY;draw()}requestAnimationFrame(loop)}
 addEventListener('resize',()=>{layoutPreview();draw()});
 syncInputs();changed();requestAnimationFrame(loop);
-window.__sb={S,gridPoseAt,visiblePose,pixelMaps,changed,setArt};
+window.__sb={S,gridPoseAt,visiblePose,pixelMaps,changed,setArt,drawPose,pathOf,eyeShutK,emberAt};
 (async()=>{try{dl=window.claude&&await window.claude.use('downloads')}catch{dl=null}if(!dl)$('#noDl').hidden=false})();
 })();
 </script>
